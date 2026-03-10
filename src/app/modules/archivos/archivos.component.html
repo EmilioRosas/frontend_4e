@@ -1,0 +1,95 @@
+<div class="archivos-container">
+  <h2>Gestión de Archivos</h2>
+  <p class="subtitle">Sube archivos y verifica su integridad mediante hash SHA-256</p>
+
+  <!-- Subir archivo -->
+  <div class="upload-section">
+    <h3>Subir Archivo</h3>
+    <div class="upload-area">
+      <input type="file" #fileInput (change)="onFileSelected($event)" hidden
+        accept=".pdf,.jpg,.jpeg,.png,.gif,.doc,.docx,.txt" />
+      <button mat-raised-button color="primary" (click)="fileInput.click()" [disabled]="uploading">
+        <mat-icon>cloud_upload</mat-icon>
+        <span *ngIf="!uploading">Seleccionar Archivo</span>
+        <span *ngIf="uploading">Subiendo...</span>
+      </button>
+      <p class="hint">PDF, imágenes (JPG, PNG, GIF), documentos Word o texto plano. Máximo 10 MB.</p>
+    </div>
+
+    <!-- Mensaje de éxito -->
+    <div class="success-message" *ngIf="mensaje">
+      <mat-icon>check_circle</mat-icon>
+      <div>
+        <p>{{ mensaje }}</p>
+        <p class="hash-display" *ngIf="ultimoHash">
+          <strong>Hash SHA-256:</strong>
+          <code>{{ ultimoHash }}</code>
+        </p>
+      </div>
+    </div>
+
+    <!-- Mensaje de error -->
+    <div class="error-message" *ngIf="mensajeError">
+      <mat-icon>error</mat-icon>
+      <span>{{ mensajeError }}</span>
+    </div>
+  </div>
+
+  <!-- Verificación de integridad -->
+  <div class="verify-result" *ngIf="verificacion">
+    <h3>Resultado de Verificación</h3>
+    <div [class]="verificacion.integro ? 'verify-ok' : 'verify-fail'">
+      <mat-icon>{{ verificacion.integro ? 'verified' : 'gpp_bad' }}</mat-icon>
+      <div>
+        <p><strong>{{ verificacion.nombreOriginal }}</strong></p>
+        <p>Hash registrado: <code>{{ verificacion.hashRegistrado }}</code></p>
+        <p>Hash actual: <code>{{ verificacion.hashActual }}</code></p>
+        <p class="status">
+          {{ verificacion.integro ? 'Archivo íntegro - no ha sido modificado' : 'ALERTA: El archivo fue modificado' }}
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lista de archivos -->
+  <div class="files-section">
+    <h3>Mis Archivos</h3>
+
+    <mat-spinner *ngIf="loading" diameter="40"></mat-spinner>
+
+    <div *ngIf="!loading && archivos.length === 0" class="empty-state">
+      <mat-icon>folder_open</mat-icon>
+      <p>No tienes archivos subidos aún</p>
+    </div>
+
+    <table *ngIf="!loading && archivos.length > 0" class="files-table">
+      <thead>
+        <tr>
+          <th>Nombre</th>
+          <th>Tipo</th>
+          <th>Tamaño</th>
+          <th>Hash SHA-256</th>
+          <th>Fecha</th>
+          <th>Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let archivo of archivos">
+          <td>{{ archivo.nombreOriginal }}</td>
+          <td>{{ archivo.tipoMime }}</td>
+          <td>{{ formatSize(archivo.tamano) }}</td>
+          <td class="hash-cell" [title]="archivo.hashSha256">
+            {{ archivo.hashSha256.substring(0, 16) }}...
+          </td>
+          <td>{{ archivo.fechaSubida | date:'dd/MM/yyyy HH:mm' }}</td>
+          <td>
+            <button mat-icon-button color="primary" matTooltip="Verificar integridad"
+              (click)="verificarIntegridad(archivo.idArchivo)">
+              <mat-icon>fact_check</mat-icon>
+            </button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>

@@ -87,6 +87,15 @@ const routes: Routes = [
         .then(m => m.ReportesModule)
   },
 
+  // ARCHIVOS (subida + verificación de integridad)
+  {
+    path: 'archivos',
+    canActivate: [AuthGuard],
+    loadChildren: () =>
+      import('./modules/archivos/archivos.module')
+        .then(m => m.ArchivosModule)
+  },
+
   // Cualquier ruta desconocida
   {
     path: '**',

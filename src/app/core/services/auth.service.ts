@@ -1,11 +1,12 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { BehaviorSubject, Observable } from 'rxjs';
-import { tap } from 'rxjs/operators';
+import { BehaviorSubject, Observable, from } from 'rxjs';
+import { tap, switchMap } from 'rxjs/operators';
 import { Router } from '@angular/router';
 
 import { User, LoginRequest, LoginResponse, ExchangeResponse } from '../../shared/models/user.model';
 import { Medico } from '../../shared/models/medico.model';
+import { CryptoService } from './crypto.service';
 
 import { environment } from '../../../environments/environment';
 
@@ -21,7 +22,8 @@ public currentUser: Observable<User | null>;
 
 constructor(
 private http: HttpClient,
-private router: Router
+private router: Router,
+private cryptoService: CryptoService
 ) {
 
 
@@ -46,13 +48,24 @@ isAuthenticated(): boolean {
 return !!this.currentUserSubject.value;
 }
 
-// Paso 1 — login
+// Paso 1 — login con cifrado híbrido RSA+AES
 login(credentials: LoginRequest): Observable<LoginResponse> {
-return this.http.post<LoginResponse>(
-`${environment.authUrl}/api/auth/login`,
-credentials,
-{ withCredentials: true }
-);
+  // Cifrar contraseña y luego enviar
+  return from(this.cryptoService.encryptPassword(credentials.contrasena)).pipe(
+    switchMap(encrypted => {
+      const body = {
+        correo: credentials.correo,
+        encryptedPassword: encrypted.encryptedPassword,
+        encryptedKey: encrypted.encryptedKey,
+        iv: encrypted.iv
+      };
+      return this.http.post<LoginResponse>(
+        `${environment.authUrl}/api/auth/login`,
+        body,
+        { withCredentials: true }
+      );
+    })
+  );
 }
 
 // Paso 2 — redirigir al servidor OAuth
